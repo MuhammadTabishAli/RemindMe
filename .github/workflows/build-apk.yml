@@ -20,8 +20,16 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Prepare missing google-services.json and debug.keystore if absent
+      - name: Prepare Firebase, Keystore & Web Client ID
         run: |
+          mkdir -p app/src/main/res/values
+          cat << 'EOF' > app/src/main/res/values/strings_firebase.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="default_web_client_id" translatable="false">1234567890-dummy.apps.googleusercontent.com</string>
+          </resources>
+          EOF
+
           if [ ! -f "app/google-services.json" ]; then
             cat << 'EOF' > app/google-services.json
           {
@@ -38,7 +46,12 @@ jobs:
                     "package_name": "com.bolyaad.app"
                   }
                 },
-                "oauth_client": [],
+                "oauth_client": [
+                  {
+                    "client_id": "1234567890-dummy.apps.googleusercontent.com",
+                    "client_type": 3
+                  }
+                ],
                 "api_key": [
                   {
                     "current_key": "AIzaSyDummyKeyForBuildOnly1234567890"
