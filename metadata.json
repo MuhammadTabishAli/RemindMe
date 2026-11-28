@@ -1,0 +1,6 @@
+{
+  "name": "RemindMe",
+  "description": "Voice-first To-Do and smart reminder app with Gemini AI task extraction, silent vibrating notifications, recurring schedules, snooze actions, and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

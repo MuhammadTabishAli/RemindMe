@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "TodoTask": {
+      "title": "TodoTask",
+      "description": "A voice-extracted or manually created task with smart category, priority, recurrence, and silent reminder schedule. Clients submit FieldValue.serverTimestamp() for createdAt and updatedAt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Concise task title in Roman Urdu and simple English mix."
+        },
+        "originalTranscript": {
+          "type": "string",
+          "description": "Original transcript of what the user spoke or typed."
+        },
+        "spokenConfirmation": {
+          "type": "string",
+          "description": "Friendly Roman Urdu + English confirmation text spoken via TTS."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["HOME", "WORK", "SHOPPING", "HEALTH", "PRAYER_ROUTINE", "OTHER"],
+          "description": "Auto-detected task category."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"],
+          "description": "Auto-detected task priority."
+        },
+        "recurrence": {
+          "type": "string",
+          "enum": ["NONE", "DAILY", "WEEKLY"],
+          "description": "Recurrence cadence for repeating reminders."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the task is currently marked done."
+        },
+        "dueAtMillis": {
+          "type": "integer",
+          "description": "Optional UTC epoch milliseconds when the reminder should fire."
+        },
+        "snoozeCount": {
+          "type": "integer",
+          "description": "Number of times this task reminder has been snoozed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on mutation."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "originalTranscript",
+        "spokenConfirmation",
+        "category",
+        "priority",
+        "recurrence",
+        "completed",
+        "snoozeCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TodoTask" },
+      "description": "User-scoped collection of voice and manual to-do tasks with reminder schedules."
+    }
+  }
+}

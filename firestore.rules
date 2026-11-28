@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(category) {
+      return category in ['HOME', 'WORK', 'SHOPPING', 'HEALTH', 'PRAYER_ROUTINE', 'OTHER'];
+    }
+
+    function isValidPriority(priority) {
+      return priority in ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
+    }
+
+    function isValidRecurrence(recurrence) {
+      return recurrence in ['NONE', 'DAILY', 'WEEKLY'];
+    }
+
+    function isValidTask(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.originalTranscript is string && data.originalTranscript.size() <= 600 &&
+             data.spokenConfirmation is string && data.spokenConfirmation.size() <= 300 &&
+             isValidCategory(data.category) &&
+             isValidPriority(data.priority) &&
+             isValidRecurrence(data.recurrence) &&
+             data.completed is bool &&
+             (!('dueAtMillis' in data) || data.dueAtMillis == null || (data.dueAtMillis is int && data.dueAtMillis > 0)) &&
+             data.snoozeCount is int && data.snoozeCount >= 0 && data.snoozeCount <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/tasks/{taskId} {
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow get, delete: if isSignedIn() && request.auth.uid == userId && isValidId(taskId);
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(taskId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'originalTranscript', 'spokenConfirmation',
+                         'category', 'priority', 'recurrence', 'completed',
+                         'snoozeCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'originalTranscript', 'spokenConfirmation',
+                         'category', 'priority', 'recurrence', 'completed',
+                         'dueAtMillis', 'snoozeCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTask(incoming());
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(taskId) &&
+                       isValidTask(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['dueAtMillis', 'snoozeCount', 'completed', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'priority', 'recurrence', 'dueAtMillis', 'completed', 'updatedAt'])
+                       );
+    }
+  }
+}
