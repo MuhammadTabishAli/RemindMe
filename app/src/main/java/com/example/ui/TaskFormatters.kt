@@ -1,14 +1,18 @@
 package com.example.ui
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.WorkOutline
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.data.TaskAlertMode
 import com.example.data.TaskCategory
 import com.example.data.TaskPriority
 import com.example.ui.theme.PriorityHigh
@@ -27,6 +31,12 @@ fun TaskCategory.icon(): ImageVector = when (this) {
     TaskCategory.HEALTH -> Icons.Rounded.LocalHospital
     TaskCategory.PRAYER_ROUTINE -> Icons.Rounded.Schedule
     TaskCategory.OTHER -> Icons.Rounded.MoreHoriz
+}
+
+fun TaskAlertMode.icon(): ImageVector = when (this) {
+    TaskAlertMode.ALARM -> Icons.Rounded.Alarm
+    TaskAlertMode.SILENT -> Icons.Rounded.Vibration
+    TaskAlertMode.NOTIFICATION -> Icons.Rounded.NotificationsNone
 }
 
 fun TaskPriority.color(): Color = when (this) {

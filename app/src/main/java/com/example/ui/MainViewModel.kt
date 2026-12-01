@@ -11,6 +11,7 @@ import com.example.data.ApiKeySource
 import com.example.data.AppSettings
 import com.example.data.GeminiKeyStore
 import com.example.data.PreferencesRepository
+import com.example.data.TaskAlertMode
 import com.example.data.TaskCategory
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
@@ -48,6 +49,7 @@ sealed interface VoiceCaptureState {
         val category: TaskCategory,
         val priority: TaskPriority,
         val recurrence: TaskRecurrence,
+        val alertMode: TaskAlertMode,
         val dueAtMillis: Long?,
         val wasCompletionIntent: Boolean = false
     ) : VoiceCaptureState
@@ -130,19 +132,20 @@ class MainViewModel(
     fun saveGeminiApiKey(rawKey: String) {
         val cleaned = rawKey.trim()
         if (cleaned.isEmpty()) {
-            _toastEvents.tryEmit("Please paste a valid Gemini API key first.")
+            keyStore.clearUserApiKey()
+            _toastEvents.tryEmit("Pass Key cleared.")
             return
         }
         keyStore.saveUserApiKey(cleaned)
         if (_voiceState.value is VoiceCaptureState.Error) {
             _voiceState.value = VoiceCaptureState.Idle
         }
-        _toastEvents.tryEmit("Gemini API key saved on this device.")
+        _toastEvents.tryEmit("Pass Key saved on this device.")
     }
 
     fun clearGeminiApiKey() {
         keyStore.clearUserApiKey()
-        _toastEvents.tryEmit("Custom Gemini API key cleared.")
+        _toastEvents.tryEmit("Pass Key cleared.")
     }
 
     fun setRecordingState() {
@@ -243,6 +246,7 @@ class MainViewModel(
                             category = match.taskCategory,
                             priority = match.taskPriority,
                             recurrence = match.taskRecurrence,
+                            alertMode = match.taskAlertMode,
                             dueAtMillis = updated.dueAtMillis,
                             wasCompletionIntent = true
                         )
@@ -258,6 +262,7 @@ class MainViewModel(
             }
         }
 
+        val defaultAlertMode = settingsState.value.defaultAlertMode
         repository.addTask(
             title = parsed.title,
             originalTranscript = parsed.originalTranscript,
@@ -265,6 +270,7 @@ class MainViewModel(
             category = parsed.category,
             priority = parsed.priority,
             recurrence = parsed.recurrence,
+            alertMode = defaultAlertMode,
             dueAtMillis = parsed.dueAtMillis
         ).fold(
             onSuccess = { saved ->
@@ -276,6 +282,7 @@ class MainViewModel(
                     category = saved.taskCategory,
                     priority = saved.taskPriority,
                     recurrence = saved.taskRecurrence,
+                    alertMode = saved.taskAlertMode,
                     dueAtMillis = saved.dueAtMillis,
                     wasCompletionIntent = false
                 )
@@ -294,6 +301,7 @@ class MainViewModel(
         category: TaskCategory,
         priority: TaskPriority,
         recurrence: TaskRecurrence,
+        alertMode: TaskAlertMode,
         dueAtMillis: Long?,
         onTaskScheduled: (TodoTask) -> Unit
     ) {
@@ -306,6 +314,7 @@ class MainViewModel(
                 category = category,
                 priority = priority,
                 recurrence = recurrence,
+                alertMode = alertMode,
                 dueAtMillis = dueAtMillis
             ).fold(
                 onSuccess = { saved ->
@@ -328,6 +337,7 @@ class MainViewModel(
         category: TaskCategory,
         priority: TaskPriority,
         recurrence: TaskRecurrence,
+        alertMode: TaskAlertMode,
         dueAtMillis: Long?,
         onTaskScheduled: (TodoTask) -> Unit
     ) {
@@ -338,6 +348,7 @@ class MainViewModel(
                 category = category,
                 priority = priority,
                 recurrence = recurrence,
+                alertMode = alertMode,
                 dueAtMillis = dueAtMillis,
                 completed = task.completed
             ).fold(
@@ -347,6 +358,25 @@ class MainViewModel(
                 },
                 onFailure = { err ->
                     _toastEvents.tryEmit(err.localizedMessage ?: "Failed to update task.")
+                }
+            )
+        }
+    }
+
+    fun updateTaskAlertMode(
+        task: TodoTask,
+        alertMode: TaskAlertMode,
+        onTaskScheduled: (TodoTask) -> Unit
+    ) {
+        if (task.taskAlertMode == alertMode) return
+        viewModelScope.launch {
+            repository.updateAlertMode(task, alertMode).fold(
+                onSuccess = { updated ->
+                    onTaskScheduled(updated)
+                    _toastEvents.tryEmit("Alert switched to ${alertMode.badgeLabel}.")
+                },
+                onFailure = { err ->
+                    _toastEvents.tryEmit(err.localizedMessage ?: "Failed to change alert mode.")
                 }
             )
         }
@@ -404,6 +434,12 @@ class MainViewModel(
                     _toastEvents.tryEmit(err.localizedMessage ?: "Could not delete task.")
                 }
             )
+        }
+    }
+
+    fun setDefaultAlertMode(mode: TaskAlertMode) {
+        viewModelScope.launch {
+            preferencesRepository.setDefaultAlertMode(mode)
         }
     }
 
