@@ -33,7 +33,7 @@ jobs:
           </resources>
           EOF
 
-          echo "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          printf '%s\n' "$GOOGLE_SERVICES_JSON" > app/google-services.json
 
           if [ ! -f "debug.keystore" ]; then
             keytool -genkeypair -v -keystore debug.keystore \
@@ -45,12 +45,20 @@ jobs:
 
       - name: Get Debug SHA-1
         run: |
-          chmod +x ./gradlew
-          ./gradlew signingReport
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew signingReport
+          else
+            gradle signingReport
+          fi
 
       - name: Build Debug APK
         run: |
-          ./gradlew assembleDebug --no-daemon
+          if [ -f "./gradlew" ]; then
+            ./gradlew assembleDebug --no-daemon
+          else
+            gradle assembleDebug --no-daemon
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
