@@ -20,7 +20,7 @@ val InterBody = FontFamily(
     Font(R.font.inter, FontWeight.SemiBold)
 )
 
-val BolYaadTypography = Typography(
+val RemindMeTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = PlusJakartaDisplay,
         fontWeight = FontWeight.Bold,

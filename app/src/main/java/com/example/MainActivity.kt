@@ -15,7 +15,7 @@ import com.example.ai.configureAppCheck
 import com.example.notifications.NotificationHelper
 import com.example.ui.AuthScreen
 import com.example.ui.HomeScreen
-import com.example.ui.theme.BolYaadTheme
+import com.example.ui.theme.RemindMeTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            BolYaadTheme {
+            RemindMeTheme {
                 AppContent()
             }
         }

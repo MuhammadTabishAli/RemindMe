@@ -54,7 +54,7 @@ private val DarkColors = darkColorScheme(
     error = PriorityUrgent
 )
 
-val BolYaadShapes = Shapes(
+val RemindMeShapes = Shapes(
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(24.dp),
@@ -62,15 +62,15 @@ val BolYaadShapes = Shapes(
 )
 
 @Composable
-fun BolYaadTheme(
+fun RemindMeTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColors else LightColors
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = BolYaadTypography,
-        shapes = BolYaadShapes,
+        typography = RemindMeTypography,
+        shapes = RemindMeShapes,
         content = content
     )
 }
