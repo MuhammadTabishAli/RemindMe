@@ -104,6 +104,7 @@ class TaskRepository(
         category: TaskCategory,
         priority: TaskPriority,
         recurrence: TaskRecurrence,
+        alertMode: TaskAlertMode,
         dueAtMillis: Long?
     ): Result<TodoTask> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/tasks"
@@ -126,6 +127,7 @@ class TaskRepository(
                 "category" to category.name,
                 "priority" to priority.name,
                 "recurrence" to recurrence.name,
+                "alertMode" to alertMode.name,
                 "completed" to false,
                 "dueAtMillis" to validDue,
                 "snoozeCount" to 0L,
@@ -145,6 +147,7 @@ class TaskRepository(
                     category = category.name,
                     priority = priority.name,
                     recurrence = recurrence.name,
+                    alertMode = alertMode.name,
                     completed = false,
                     dueAtMillis = validDue,
                     snoozeCount = 0L
@@ -267,12 +270,40 @@ class TaskRepository(
         }
     }
 
+    suspend fun updateAlertMode(
+        task: TodoTask,
+        alertMode: TaskAlertMode
+    ): Result<TodoTask> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/tasks/${task.id}"
+        return try {
+            val uid = requireUserId()
+            require(task.id.isNotBlank()) { "Task ID missing." }
+            val docRef = db.collection("users").document(uid).collection("tasks").document(task.id)
+            docPath = docRef.path
+
+            docRef.update(
+                mapOf(
+                    "alertMode" to alertMode.name,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+
+            Result.success(task.copy(alertMode = alertMode.name))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
     suspend fun updateTaskDetails(
         task: TodoTask,
         title: String,
         category: TaskCategory,
         priority: TaskPriority,
         recurrence: TaskRecurrence,
+        alertMode: TaskAlertMode,
         dueAtMillis: Long?,
         completed: Boolean
     ): Result<TodoTask> {
@@ -293,6 +324,7 @@ class TaskRepository(
                     "category" to category.name,
                     "priority" to priority.name,
                     "recurrence" to recurrence.name,
+                    "alertMode" to alertMode.name,
                     "dueAtMillis" to validDue,
                     "completed" to completed,
                     "updatedAt" to FieldValue.serverTimestamp()
@@ -305,6 +337,7 @@ class TaskRepository(
                     category = category.name,
                     priority = priority.name,
                     recurrence = recurrence.name,
+                    alertMode = alertMode.name,
                     dueAtMillis = validDue,
                     completed = completed
                 )

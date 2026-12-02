@@ -43,6 +43,7 @@ object ReminderScheduler {
             putExtra(ReminderReceiver.EXTRA_CATEGORY, task.taskCategory.label)
             putExtra(ReminderReceiver.EXTRA_PRIORITY, task.priority)
             putExtra(ReminderReceiver.EXTRA_RECURRENCE, task.recurrence)
+            putExtra(ReminderReceiver.EXTRA_ALERT_MODE, task.alertMode)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             context,

@@ -2,8 +2,10 @@ package com.example
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.example.ai.VoiceTaskParser
 import com.example.data.ApiKeySource
 import com.example.data.GeminiKeyStore
+import com.example.data.TaskAlertMode
 import com.example.data.TaskCategory
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
@@ -13,6 +15,7 @@ import com.example.ui.formatDueTimeEnglish
 import com.example.ui.isDueToday
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,16 +34,21 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `safe enum deserialization handles unknown values`() {
+    fun `safe enum deserialization handles unknown values including alertMode`() {
         val task = TodoTask(
             title = "Take evening medicine",
             category = "UNKNOWN_CAT",
             priority = "SUPER_HIGH",
-            recurrence = "MONTHLY"
+            recurrence = "MONTHLY",
+            alertMode = "UNKNOWN_ALERT"
         )
         assertEquals(TaskCategory.OTHER, task.taskCategory)
         assertEquals(TaskPriority.MEDIUM, task.taskPriority)
         assertEquals(TaskRecurrence.NONE, task.taskRecurrence)
+        assertEquals(TaskAlertMode.SILENT, task.taskAlertMode)
+
+        assertEquals(TaskAlertMode.ALARM, TaskAlertMode.fromRaw("ALARM"))
+        assertEquals(TaskAlertMode.NOTIFICATION, TaskAlertMode.fromRaw("notification"))
     }
 
     @Test
@@ -81,7 +89,7 @@ class ExampleRobolectricTest {
     @Test
     fun `voice parser cleans quoted titles and parses structured fields`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val parser = com.example.ai.VoiceTaskParser(context, GeminiKeyStore(context))
+        val parser = VoiceTaskParser(context, GeminiKeyStore(context))
         val raw = """
             ```json
             {
@@ -103,6 +111,7 @@ class ExampleRobolectricTest {
         assertEquals(TaskCategory.SHOPPING, parsed.category)
         assertEquals(TaskPriority.HIGH, parsed.priority)
         assertEquals(TaskRecurrence.NONE, parsed.recurrence)
-        assertTrue(parsed.dueAtMillis != null && parsed.dueAtMillis!! > 0L)
+        assertNotNull(parsed.dueAtMillis)
+        assertTrue((parsed.dueAtMillis ?: 0L) > 0L)
     }
 }

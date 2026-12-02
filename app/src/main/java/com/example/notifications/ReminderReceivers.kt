@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.example.data.PreferencesRepository
+import com.example.data.TaskAlertMode
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
 import com.example.data.TaskRepository
@@ -23,6 +24,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val categoryLabel = intent.getStringExtra(EXTRA_CATEGORY) ?: "Reminder"
         val priority = TaskPriority.fromRaw(intent.getStringExtra(EXTRA_PRIORITY))
         val recurrence = TaskRecurrence.fromRaw(intent.getStringExtra(EXTRA_RECURRENCE))
+        val alertMode = TaskAlertMode.fromRaw(intent.getStringExtra(EXTRA_ALERT_MODE))
 
         NotificationHelper.showTaskReminder(
             context = context,
@@ -30,7 +32,8 @@ class ReminderReceiver : BroadcastReceiver() {
             title = title,
             categoryLabel = categoryLabel,
             priority = priority,
-            recurrence = recurrence
+            recurrence = recurrence,
+            alertMode = alertMode
         )
     }
 
@@ -40,6 +43,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val EXTRA_CATEGORY = "extra_category"
         const val EXTRA_PRIORITY = "extra_priority"
         const val EXTRA_RECURRENCE = "extra_recurrence"
+        const val EXTRA_ALERT_MODE = "extra_alert_mode"
     }
 }
 
