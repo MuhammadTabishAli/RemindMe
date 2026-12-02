@@ -1,65 +1,33 @@
 package com.example.notifications
 
 import android.Manifest
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
-import com.example.data.TaskAlertMode
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
 import com.example.data.TodoTask
 
 object NotificationHelper {
 
-    const val CHANNEL_REMINDERS_ALARM = "remindme_reminders_alarm_v1"
     const val CHANNEL_REMINDERS_SILENT = "remindme_reminders_silent_v2"
-    const val CHANNEL_REMINDERS_BANNER = "remindme_reminders_banner_v1"
     const val CHANNEL_MORNING_SUMMARY = "remindme_morning_summary_v2"
     const val MORNING_NOTIFICATION_ID = 9001
-    private const val TEST_ALERT_NOTIFICATION_ID = 9002
 
-    private val ALARM_VIBRATION_PATTERN = longArrayOf(0L, 450L, 180L, 450L, 180L, 600L)
-    private val SILENT_VIBRATION_PATTERN = longArrayOf(0L, 280L, 140L, 280L, 140L, 420L)
+    private val VIBRATION_PATTERN = longArrayOf(0L, 280L, 140L, 280L, 140L, 420L)
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-
-        val alarmSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        val alarmAudioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-
-        val alarmChannel = NotificationChannel(
-            CHANNEL_REMINDERS_ALARM,
-            "RemindMe Alarm Alerts (Sound)",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Loud ringing alarm alerts with vibration for urgent reminders."
-            setSound(alarmSoundUri, alarmAudioAttributes)
-            enableVibration(true)
-            vibrationPattern = ALARM_VIBRATION_PATTERN
-            setShowBadge(true)
-        }
 
         val reminderChannel = NotificationChannel(
             CHANNEL_REMINDERS_SILENT,
@@ -69,18 +37,7 @@ object NotificationHelper {
             description = "High-priority silent vibration-only alerts for scheduled tasks."
             setSound(null, null)
             enableVibration(true)
-            vibrationPattern = SILENT_VIBRATION_PATTERN
-            setShowBadge(true)
-        }
-
-        val bannerChannel = NotificationChannel(
-            CHANNEL_REMINDERS_BANNER,
-            "RemindMe Standard Notifications",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Standard notification banners without alarm ringtone or heavy vibration."
-            setSound(null, null)
-            enableVibration(false)
+            vibrationPattern = VIBRATION_PATTERN
             setShowBadge(true)
         }
 
@@ -96,9 +53,7 @@ object NotificationHelper {
             setShowBadge(true)
         }
 
-        manager.createNotificationChannel(alarmChannel)
         manager.createNotificationChannel(reminderChannel)
-        manager.createNotificationChannel(bannerChannel)
         manager.createNotificationChannel(summaryChannel)
     }
 
@@ -119,8 +74,7 @@ object NotificationHelper {
         title: String,
         categoryLabel: String,
         priority: TaskPriority,
-        recurrence: TaskRecurrence,
-        alertMode: TaskAlertMode = TaskAlertMode.SILENT
+        recurrence: TaskRecurrence
     ) {
         ensureChannels(context)
         if (!hasNotificationPermission(context)) return
@@ -171,145 +125,25 @@ object NotificationHelper {
         val recurrenceTag = if (recurrence != TaskRecurrence.NONE) " • ${recurrence.label}" else ""
         val subText = "$categoryLabel • ${priority.label}$recurrenceTag"
 
-        val channelId = when (alertMode) {
-            TaskAlertMode.ALARM -> CHANNEL_REMINDERS_ALARM
-            TaskAlertMode.SILENT -> CHANNEL_REMINDERS_SILENT
-            TaskAlertMode.NOTIFICATION -> CHANNEL_REMINDERS_BANNER
-        }
-
-        val builder = NotificationCompat.Builder(context, channelId)
+        val builder = NotificationCompat.Builder(context, CHANNEL_REMINDERS_SILENT)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("RemindMe: $title")
             .setContentText(subText)
-            .setSubText(alertMode.modalLabel)
+            .setSubText("Silent Vibrating Reminder")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setSilent(false)
+            .setSound(null)
+            .setVibrate(VIBRATION_PATTERN)
             .setAutoCancel(true)
             .setContentIntent(openAppIntent)
             .addAction(0, "Done", completeAction)
             .addAction(0, "+10 Min", snooze10mAction)
             .addAction(0, "+1 Hour", snooze1hAction)
 
-        when (alertMode) {
-            TaskAlertMode.ALARM -> {
-                val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                builder
-                    .setPriority(NotificationCompat.PRIORITY_MAX)
-                    .setCategory(NotificationCompat.CATEGORY_ALARM)
-                    .setSilent(false)
-                    .setSound(alarmSound)
-                    .setVibrate(ALARM_VIBRATION_PATTERN)
-            }
-            TaskAlertMode.SILENT -> {
-                builder
-                    .setPriority(NotificationCompat.PRIORITY_HIGH)
-                    .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                    .setSilent(false)
-                    .setSound(null)
-                    .setVibrate(SILENT_VIBRATION_PATTERN)
-            }
-            TaskAlertMode.NOTIFICATION -> {
-                builder
-                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                    .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                    .setSilent(true)
-                    .setSound(null)
-            }
-        }
-
-        val notification = builder.build().apply {
-            if (alertMode == TaskAlertMode.ALARM) {
-                flags = flags or Notification.FLAG_INSISTENT
-            }
-        }
-
         try {
-            NotificationManagerCompat.from(context).notify(notifId, notification)
+            NotificationManagerCompat.from(context).notify(notifId, builder.build())
         } catch (_: SecurityException) {
-        }
-    }
-
-    fun previewAlertMode(context: Context, alertMode: TaskAlertMode) {
-        ensureChannels(context)
-        when (alertMode) {
-            TaskAlertMode.ALARM -> {
-                triggerVibration(context, ALARM_VIBRATION_PATTERN)
-                playBriefAlarmTone(context)
-            }
-            TaskAlertMode.SILENT -> {
-                triggerVibration(context, SILENT_VIBRATION_PATTERN)
-            }
-            TaskAlertMode.NOTIFICATION -> Unit
-        }
-
-        if (hasNotificationPermission(context)) {
-            val channelId = when (alertMode) {
-                TaskAlertMode.ALARM -> CHANNEL_REMINDERS_ALARM
-                TaskAlertMode.SILENT -> CHANNEL_REMINDERS_SILENT
-                TaskAlertMode.NOTIFICATION -> CHANNEL_REMINDERS_BANNER
-            }
-            val openAppIntent = PendingIntent.getActivity(
-                context,
-                TEST_ALERT_NOTIFICATION_ID,
-                Intent(context, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                },
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val preview = NotificationCompat.Builder(context, channelId)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
-                .setContentTitle("RemindMe ${alertMode.badgeLabel} Test")
-                .setContentText(alertMode.description)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setSilent(alertMode != TaskAlertMode.ALARM)
-                .setAutoCancel(true)
-                .setContentIntent(openAppIntent)
-                .build()
-            try {
-                NotificationManagerCompat.from(context).notify(TEST_ALERT_NOTIFICATION_ID, preview)
-            } catch (_: SecurityException) {
-            }
-        }
-    }
-
-    private fun playBriefAlarmTone(context: Context) {
-        try {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                ?: return
-            val ringtone = RingtoneManager.getRingtone(context.applicationContext, uri) ?: return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                ringtone.isLooping = false
-            }
-            ringtone.audioAttributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-            ringtone.play()
-            Handler(Looper.getMainLooper()).postDelayed({
-                runCatching {
-                    if (ringtone.isPlaying) ringtone.stop()
-                }
-            }, 2_200L)
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun triggerVibration(context: Context, pattern: LongArray) {
-        try {
-            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                context.getSystemService(VibratorManager::class.java)?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            } ?: return
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(pattern, -1)
-            }
-        } catch (_: Exception) {
         }
     }
 

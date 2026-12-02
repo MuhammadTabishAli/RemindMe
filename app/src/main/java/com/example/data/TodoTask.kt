@@ -43,37 +43,6 @@ enum class TaskRecurrence(val label: String) {
     }
 }
 
-enum class TaskAlertMode(
-    val modalLabel: String,
-    val settingsLabel: String,
-    val badgeLabel: String,
-    val description: String
-) {
-    ALARM(
-        modalLabel = "Alarm Mode",
-        settingsLabel = "Alarm (Sound)",
-        badgeLabel = "Alarm",
-        description = "Loud ringing sound at scheduled time"
-    ),
-    SILENT(
-        modalLabel = "Silent / Vibrate Mode",
-        settingsLabel = "Silent Alarm (Vibration)",
-        badgeLabel = "Vibrate",
-        description = "Vibration only, no ringtone"
-    ),
-    NOTIFICATION(
-        modalLabel = "Notification Mode",
-        settingsLabel = "Notification Only",
-        badgeLabel = "Notification",
-        description = "Standard notification banner only"
-    );
-
-    companion object {
-        fun fromRaw(raw: String?): TaskAlertMode =
-            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: SILENT
-    }
-}
-
 @Keep
 @IgnoreExtraProperties
 data class TodoTask(
@@ -85,7 +54,6 @@ data class TodoTask(
     val category: String = TaskCategory.OTHER.name,
     val priority: String = TaskPriority.MEDIUM.name,
     val recurrence: String = TaskRecurrence.NONE.name,
-    val alertMode: String = TaskAlertMode.SILENT.name,
     val completed: Boolean = false,
     val dueAtMillis: Long? = null,
     val snoozeCount: Long = 0L,
@@ -100,7 +68,4 @@ data class TodoTask(
 
     val taskRecurrence: TaskRecurrence
         get() = TaskRecurrence.fromRaw(recurrence)
-
-    val taskAlertMode: TaskAlertMode
-        get() = TaskAlertMode.fromRaw(alertMode)
 }

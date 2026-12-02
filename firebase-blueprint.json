@@ -36,11 +36,6 @@
           "enum": ["NONE", "DAILY", "WEEKLY"],
           "description": "Recurrence cadence for repeating reminders."
         },
-        "alertMode": {
-          "type": "string",
-          "enum": ["ALARM", "SILENT", "NOTIFICATION"],
-          "description": "Per-task reminder delivery mode: loud alarm, silent vibration, or notification banner only."
-        },
         "completed": {
           "type": "boolean",
           "description": "Whether the task is currently marked done."

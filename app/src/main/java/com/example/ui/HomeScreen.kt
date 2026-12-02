@@ -87,7 +87,6 @@ import com.example.audio.VoiceRecorder
 import com.example.audio.VoiceSpeaker
 import com.example.data.GeminiKeyStore
 import com.example.data.PreferencesRepository
-import com.example.data.TaskAlertMode
 import com.example.data.TaskCategory
 import com.example.data.TaskRepository
 import com.example.data.TodoTask
@@ -206,7 +205,7 @@ fun HomeScreen(currentUserId: String) {
     ) { granted ->
         hasNotificationPermission = granted
         if (!granted) {
-            viewModel.showToast("Notification permission denied. Enable notifications to receive scheduled alerts.")
+            viewModel.showToast("Notification permission denied. Enable notifications to receive silent reminders.")
         }
     }
 
@@ -283,8 +282,7 @@ fun HomeScreen(currentUserId: String) {
             val matchesQuery = q.isEmpty() ||
                 task.title.contains(q, ignoreCase = true) ||
                 task.originalTranscript.contains(q, ignoreCase = true) ||
-                task.taskCategory.label.contains(q, ignoreCase = true) ||
-                task.taskAlertMode.badgeLabel.contains(q, ignoreCase = true)
+                task.taskCategory.label.contains(q, ignoreCase = true)
             matchesFilter && matchesCategory && matchesQuery
         }
     }
@@ -458,13 +456,6 @@ fun HomeScreen(currentUserId: String) {
                                 }
                             }
                         },
-                        onChangeAlertMode = { task, mode ->
-                            viewModel.updateTaskAlertMode(task, mode) { updated ->
-                                if (!updated.completed && updated.dueAtMillis != null) {
-                                    ReminderScheduler.scheduleTaskReminder(context, updated)
-                                }
-                            }
-                        },
                         onSnooze = { task, mins, label ->
                             viewModel.snoozeTask(task, mins, label) { updated ->
                                 ReminderScheduler.scheduleTaskReminder(context, updated)
@@ -625,13 +616,6 @@ fun HomeScreen(currentUserId: String) {
                                                     }
                                                 }
                                             },
-                                            onChangeAlertMode = { mode ->
-                                                viewModel.updateTaskAlertMode(task, mode) { updated ->
-                                                    if (!updated.completed && updated.dueAtMillis != null) {
-                                                        ReminderScheduler.scheduleTaskReminder(context, updated)
-                                                    }
-                                                }
-                                            },
                                             onSnooze10Min = {
                                                 viewModel.snoozeTask(task, 10L, "10 min") { updated ->
                                                     ReminderScheduler.scheduleTaskReminder(context, updated)
@@ -672,17 +656,16 @@ fun HomeScreen(currentUserId: String) {
     if (showEditorSheet) {
         TaskEditorSheet(
             existingTask = editingTask,
-            defaultAlertMode = settings.defaultAlertMode,
             onDismiss = { showEditorSheet = false },
-            onSave = { title, category, priority, recurrence, alertMode, dueAtMillis ->
+            onSave = { title, category, priority, recurrence, dueAtMillis ->
                 val current = editingTask
                 showEditorSheet = false
                 if (current == null) {
-                    viewModel.addManualTask(title, category, priority, recurrence, alertMode, dueAtMillis) { saved ->
+                    viewModel.addManualTask(title, category, priority, recurrence, dueAtMillis) { saved ->
                         ReminderScheduler.scheduleTaskReminder(context, saved)
                     }
                 } else {
-                    viewModel.updateTaskDetails(current, title, category, priority, recurrence, alertMode, dueAtMillis) { updated ->
+                    viewModel.updateTaskDetails(current, title, category, priority, recurrence, dueAtMillis) { updated ->
                         if (updated.completed || updated.dueAtMillis == null) {
                             ReminderScheduler.cancelTaskReminder(context, updated.id)
                         } else {
@@ -696,17 +679,15 @@ fun HomeScreen(currentUserId: String) {
 
     if (showSettingsSheet) {
         val credentialManager = remember(context) { CredentialManager.create(context) }
+        val keySource = remember(savedUserApiKey) { viewModel.getApiKeySource() }
         SettingsSheet(
             userEmail = Firebase.auth.currentUser?.email,
             settings = settings,
             savedUserApiKey = savedUserApiKey,
+            apiKeySource = keySource,
             canScheduleExactAlarms = canScheduleExactAlarms,
-            onSelectDefaultAlertMode = viewModel::setDefaultAlertMode,
-            onTestAlertVolume = { mode ->
-                NotificationHelper.previewAlertMode(context, mode)
-                viewModel.showToast("Testing ${mode.settingsLabel}")
-            },
             onSaveGeminiApiKey = viewModel::saveGeminiApiKey,
+            onClearGeminiApiKey = viewModel::clearGeminiApiKey,
             onToggleVoiceConfirmation = viewModel::setVoiceConfirmationEnabled,
             onToggleMorningSummary = { enabled ->
                 viewModel.setMorningSummaryEnabled(enabled) { updated ->
@@ -754,7 +735,6 @@ private fun TaskFeedColumn(
     onSelectFilter: (TaskFilter) -> Unit,
     onSelectCategory: (TaskCategory?) -> Unit,
     onToggleComplete: (TodoTask) -> Unit,
-    onChangeAlertMode: (TodoTask, TaskAlertMode) -> Unit,
     onSnooze: (TodoTask, Long, String) -> Unit,
     onEdit: (TodoTask) -> Unit,
     onDelete: (TodoTask) -> Unit,
@@ -808,7 +788,6 @@ private fun TaskFeedColumn(
                         TaskItemCard(
                             task = task,
                             onToggleComplete = { onToggleComplete(task) },
-                            onChangeAlertMode = { mode -> onChangeAlertMode(task, mode) },
                             onSnooze10Min = { onSnooze(task, 10L, "10 min") },
                             onSnooze1Hour = { onSnooze(task, 60L, "1 hour") },
                             onSnoozeTomorrow = { onSnooze(task, 24 * 60L, "Tomorrow") },
@@ -876,7 +855,7 @@ private fun NotificationPermissionBanner(onRequestPermission: () -> Unit) {
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                text = "Allow notifications so RemindMe can send scheduled alerts on time.",
+                text = "Allow notifications so RemindMe can send silent vibrating alerts on time.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.weight(1f)

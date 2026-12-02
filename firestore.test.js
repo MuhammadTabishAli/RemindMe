@@ -48,7 +48,6 @@ function buildValidTaskPayload(uid, overrides = {}) {
     category: "SHOPPING",
     priority: "HIGH",
     recurrence: "NONE",
-    alertMode: "SILENT",
     completed: false,
     dueAtMillis: Date.now() + 3600_000,
     snoozeCount: 0,
@@ -68,7 +67,7 @@ test("Unauthenticated user: cannot read, list, or write tasks", async () => {
   );
 });
 
-test("Authenticated owner: valid create, list (empty & populated), toggle, snooze, alertMode switch, edit, and delete succeed", async () => {
+test("Authenticated owner: valid create, list (empty & populated), toggle, snooze, edit, and delete succeed", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const tasksCol = aliceDb.collection("users").doc(ALICE_UID).collection("tasks");
 
@@ -94,14 +93,6 @@ test("Authenticated owner: valid create, list (empty & populated), toggle, snooz
     })
   );
 
-  // Switch alertMode directly from task card
-  await assertSucceeds(
-    tasksCol.doc("task_2").update({
-      alertMode: "ALARM",
-      updatedAt: new Date(Date.now() - 800),
-    })
-  );
-
   // Snooze / recurring advance action
   await assertSucceeds(
     tasksCol.doc("task_2").update({
@@ -112,14 +103,13 @@ test("Authenticated owner: valid create, list (empty & populated), toggle, snooz
     })
   );
 
-  // Edit task details action including alertMode
+  // Edit task details action
   await assertSucceeds(
     tasksCol.doc("task_2").update({
-      title: "Take morning medicine and milk",
+      title: "Subah 8 baje dawai aur doodh",
       category: "HEALTH",
       priority: "URGENT",
       recurrence: "DAILY",
-      alertMode: "NOTIFICATION",
       dueAtMillis: Date.now() + 86400_000,
       completed: false,
       updatedAt: new Date(Date.now() - 200),
@@ -156,13 +146,6 @@ test("Shadow updates, ghost keys, @DocumentId 'id' leakage, immutable field muta
   await assertFails(
     tasksCol.doc("task_bad_cat").set(
       buildValidTaskPayload(ALICE_UID, { category: "INVALID_CAT" })
-    )
-  );
-
-  // Reject invalid alertMode enum
-  await assertFails(
-    tasksCol.doc("task_bad_alert").set(
-      buildValidTaskPayload(ALICE_UID, { alertMode: "SIREN" })
     )
   );
 

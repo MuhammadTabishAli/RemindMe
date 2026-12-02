@@ -34,10 +34,6 @@ service cloud.firestore {
       return recurrence in ['NONE', 'DAILY', 'WEEKLY'];
     }
 
-    function isValidAlertMode(alertMode) {
-      return alertMode in ['ALARM', 'SILENT', 'NOTIFICATION'];
-    }
-
     function isValidTask(data) {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
@@ -46,7 +42,6 @@ service cloud.firestore {
              isValidCategory(data.category) &&
              isValidPriority(data.priority) &&
              isValidRecurrence(data.recurrence) &&
-             (!('alertMode' in data) || isValidAlertMode(data.alertMode)) &&
              data.completed is bool &&
              (!('dueAtMillis' in data) || data.dueAtMillis == null || (data.dueAtMillis is int && data.dueAtMillis > 0)) &&
              data.snoozeCount is int && data.snoozeCount >= 0 && data.snoozeCount <= 500 &&
@@ -69,7 +64,7 @@ service cloud.firestore {
                        ]) &&
                        incoming().keys().hasOnly([
                          'userId', 'title', 'originalTranscript', 'spokenConfirmation',
-                         'category', 'priority', 'recurrence', 'alertMode', 'completed',
+                         'category', 'priority', 'recurrence', 'completed',
                          'dueAtMillis', 'snoozeCount', 'createdAt', 'updatedAt'
                        ]) &&
                        isValidTask(incoming());
@@ -82,10 +77,8 @@ service cloud.firestore {
                        incoming().createdAt == existing().createdAt &&
                        (
                          incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
-                         incoming().diff(existing()).affectedKeys().hasOnly(['alertMode', 'updatedAt']) ||
                          incoming().diff(existing()).affectedKeys().hasOnly(['dueAtMillis', 'snoozeCount', 'completed', 'updatedAt']) ||
-                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'priority', 'recurrence', 'dueAtMillis', 'completed', 'updatedAt']) ||
-                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'priority', 'recurrence', 'alertMode', 'dueAtMillis', 'completed', 'updatedAt'])
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'priority', 'recurrence', 'dueAtMillis', 'completed', 'updatedAt'])
                        );
     }
   }

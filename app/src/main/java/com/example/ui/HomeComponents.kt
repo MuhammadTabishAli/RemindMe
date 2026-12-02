@@ -34,7 +34,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AccessTime
@@ -46,7 +45,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Schedule
@@ -101,8 +100,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.ApiKeySource
 import com.example.data.AppSettings
-import com.example.data.TaskAlertMode
 import com.example.data.TaskCategory
 import com.example.data.TaskPriority
 import com.example.data.TaskRecurrence
@@ -327,7 +326,6 @@ fun AiConfirmationBanner(
                         ) {
                             MetadataPill(label = voiceState.category.shortLabel)
                             MetadataPill(label = voiceState.priority.label)
-                            MetadataPill(label = voiceState.alertMode.badgeLabel)
                             if (voiceState.recurrence != TaskRecurrence.NONE) {
                                 MetadataPill(label = voiceState.recurrence.label)
                             }
@@ -387,7 +385,7 @@ fun AiConfirmationBanner(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Open Settings -> Pass Key")
+                                Text("Open Settings to Add API Key")
                             }
                         }
                     }
@@ -419,7 +417,6 @@ private fun MetadataPill(label: String) {
 fun TaskItemCard(
     task: TodoTask,
     onToggleComplete: () -> Unit,
-    onChangeAlertMode: (TaskAlertMode) -> Unit,
     onSnooze10Min: () -> Unit,
     onSnooze1Hour: () -> Unit,
     onSnoozeTomorrow: () -> Unit,
@@ -430,13 +427,6 @@ fun TaskItemCard(
     val priorityColor = task.taskPriority.color()
     val (dueLabel, isOverdue) = formatDueTimeEnglish(task.dueAtMillis)
     val cardAlpha = if (task.completed) 0.68f else 1f
-    val alertMode = task.taskAlertMode
-
-    val (alertBgColor, alertFgColor) = when (alertMode) {
-        TaskAlertMode.ALARM -> MaterialTheme.colorScheme.error.copy(alpha = 0.14f) to MaterialTheme.colorScheme.error
-        TaskAlertMode.SILENT -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f) to MaterialTheme.colorScheme.onPrimaryContainer
-        TaskAlertMode.NOTIFICATION -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.85f) to MaterialTheme.colorScheme.onTertiaryContainer
-    }
 
     Card(
         shape = RoundedCornerShape(18.dp),
@@ -458,7 +448,7 @@ fun TaskItemCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 0.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 0.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.Top
         ) {
             Box(
@@ -494,7 +484,7 @@ fun TaskItemCard(
                 modifier = Modifier
                     .weight(1f)
                     .padding(top = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = task.title,
@@ -519,32 +509,6 @@ fun TaskItemCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    // Prominent Alert Mode Visual Badge (Alarm / Vibrate / Notification)
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = alertBgColor,
-                        modifier = Modifier.testTag("task_alert_badge_${task.id}")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = alertMode.icon(),
-                                contentDescription = "Alert type: ${alertMode.badgeLabel}",
-                                tint = alertFgColor,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = alertMode.badgeLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = alertFgColor
-                            )
-                        }
-                    }
-
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant
@@ -643,65 +607,9 @@ fun TaskItemCard(
                     }
                 }
 
-                // Per-Task Alert Mode Quick Switcher (Alarm / Vibrate / Notification)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    TaskAlertMode.entries.forEach { mode ->
-                        val isSelected = mode == alertMode
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
-                                }
-                            ),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { onChangeAlertMode(mode) }
-                                .testTag("task_alert_${task.id}_${mode.name}")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = mode.icon(),
-                                    contentDescription = null,
-                                    tint = if (isSelected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = mode.badgeLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                    color = if (isSelected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
                 if (!task.completed) {
                     Row(
+                        modifier = Modifier.padding(top = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -718,35 +626,27 @@ fun TaskItemCard(
                 }
             }
 
-            // Always visible Edit and Delete buttons regardless of alert mode or completion state
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 IconButton(
                     onClick = onEdit,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("task_edit_${task.id}")
+                    modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
                         contentDescription = "Edit task",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(19.dp)
                     )
                 }
                 IconButton(
                     onClick = onDelete,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("task_delete_${task.id}")
+                    modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
                         contentDescription = "Delete task",
                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
@@ -1129,14 +1029,12 @@ fun VoiceCaptureHeroStage(
 @Composable
 fun TaskEditorSheet(
     existingTask: TodoTask?,
-    defaultAlertMode: TaskAlertMode,
     onDismiss: () -> Unit,
     onSave: (
         title: String,
         category: TaskCategory,
         priority: TaskPriority,
         recurrence: TaskRecurrence,
-        alertMode: TaskAlertMode,
         dueAtMillis: Long?
     ) -> Unit
 ) {
@@ -1145,7 +1043,6 @@ fun TaskEditorSheet(
     var category by remember { mutableStateOf(existingTask?.taskCategory ?: TaskCategory.OTHER) }
     var priority by remember { mutableStateOf(existingTask?.taskPriority ?: TaskPriority.MEDIUM) }
     var recurrence by remember { mutableStateOf(existingTask?.taskRecurrence ?: TaskRecurrence.NONE) }
-    var alertMode by remember { mutableStateOf(existingTask?.taskAlertMode ?: defaultAlertMode) }
     var dueMillis by remember { mutableLongStateOf(existingTask?.dueAtMillis ?: 0L) }
     var showTimePicker by remember { mutableStateOf(false) }
 
@@ -1216,21 +1113,6 @@ fun TaskEditorSheet(
                     .fillMaxWidth()
                     .testTag("task_title_input")
             )
-
-            Text("Alert Type", style = MaterialTheme.typography.labelLarge)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TaskAlertMode.entries.forEach { mode ->
-                    val selected = alertMode == mode
-                    AlertModeSelectorRow(
-                        title = mode.modalLabel,
-                        subtitle = mode.description,
-                        icon = mode.icon(),
-                        selected = selected,
-                        onClick = { alertMode = mode },
-                        modifier = Modifier.testTag("editor_alert_${mode.name}")
-                    )
-                }
-            }
 
             Text("Category", style = MaterialTheme.typography.labelLarge)
             FlowRow(
@@ -1334,7 +1216,6 @@ fun TaskEditorSheet(
                             category,
                             priority,
                             recurrence,
-                            alertMode,
                             dueMillis.takeIf { it > 0L }
                         )
                     }
@@ -1353,77 +1234,16 @@ fun TaskEditorSheet(
     }
 }
 
-@Composable
-private fun AlertModeSelectorRow(
-    title: String,
-    subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-            }
-        ),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                imageVector = if (selected) Icons.Rounded.RadioButtonChecked else Icons.Rounded.RadioButtonUnchecked,
-                contentDescription = if (selected) "$title selected" else "$title not selected",
-                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsSheet(
     userEmail: String?,
     settings: AppSettings,
     savedUserApiKey: String,
+    apiKeySource: ApiKeySource,
     canScheduleExactAlarms: Boolean,
-    onSelectDefaultAlertMode: (TaskAlertMode) -> Unit,
-    onTestAlertVolume: (TaskAlertMode) -> Unit,
     onSaveGeminiApiKey: (String) -> Unit,
+    onClearGeminiApiKey: () -> Unit,
     onToggleVoiceConfirmation: (Boolean) -> Unit,
     onToggleMorningSummary: (Boolean) -> Unit,
     onChangeMorningTime: (Int, Int) -> Unit,
@@ -1434,7 +1254,8 @@ fun SettingsSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showTimePicker by remember { mutableStateOf(false) }
-    var showPassKeyModal by remember { mutableStateOf(false) }
+    var apiKeyDraft by remember(savedUserApiKey) { mutableStateOf(savedUserApiKey) }
+    var showApiKeyPlaintext by remember { mutableStateOf(false) }
 
     val timeState = rememberTimePickerState(
         initialHour = settings.morningSummaryHour,
@@ -1461,17 +1282,6 @@ fun SettingsSheet(
         )
     }
 
-    if (showPassKeyModal) {
-        PassKeyModal(
-            initialKey = savedUserApiKey,
-            onSave = { newKey ->
-                showPassKeyModal = false
-                onSaveGeminiApiKey(newKey)
-            },
-            onCancel = { showPassKeyModal = false }
-        )
-    }
-
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
@@ -1489,53 +1299,162 @@ fun SettingsSheet(
                 style = MaterialTheme.typography.headlineSmall
             )
 
-            // TOP SECTION: Default Alert Preferences + Ringtone / Volume Test
+            if (!userEmail.isNullOrBlank()) {
+                Text(
+                    text = "Signed in as $userEmail",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            // Gemini API Key Configuration Card (Persistent via SharedPreferences)
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.Key,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Gemini API Key",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+                        val (statusLabel, statusBg, statusFg) = when (apiKeySource) {
+                            ApiKeySource.CUSTOM_SAVED -> Triple(
+                                "Custom Key Saved",
+                                MaterialTheme.colorScheme.primaryContainer,
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            ApiKeySource.BUILD_CONFIG -> Triple(
+                                "Built-in Key",
+                                MaterialTheme.colorScheme.secondaryContainer,
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            ApiKeySource.NONE -> Triple(
+                                "Not Configured",
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
+                                MaterialTheme.colorScheme.error
+                            )
+                        }
+                        Surface(shape = RoundedCornerShape(10.dp), color = statusBg) {
+                            Text(
+                                text = statusLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = statusFg,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
                     Text(
-                        text = "Default Alert Preferences",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = "Choose how new reminders alert you by default.",
+                        text = "Paste your Google AI Studio Gemini API key to power gemini-2.5-flash voice extraction reliably on any installed phone.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    TaskAlertMode.entries.forEach { mode ->
-                        AlertModeSelectorRow(
-                            title = mode.settingsLabel,
-                            subtitle = mode.description,
-                            icon = mode.icon(),
-                            selected = settings.defaultAlertMode == mode,
-                            onClick = { onSelectDefaultAlertMode(mode) },
-                            modifier = Modifier.testTag("settings_default_alert_${mode.name}")
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = { onTestAlertVolume(settings.defaultAlertMode) },
-                        shape = RoundedCornerShape(14.dp),
+                    OutlinedTextField(
+                        value = apiKeyDraft,
+                        onValueChange = { apiKeyDraft = it.trim() },
+                        label = { Text("Paste Gemini API Key") },
+                        placeholder = { Text("AIza...") },
+                        singleLine = true,
+                        visualTransformation = if (showApiKeyPlaintext) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { showApiKeyPlaintext = !showApiKeyPlaintext },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Icon(
+                                    imageVector = if (showApiKeyPlaintext) {
+                                        Icons.Rounded.VisibilityOff
+                                    } else {
+                                        Icons.Rounded.Visibility
+                                    },
+                                    contentDescription = if (showApiKeyPlaintext) "Hide API key" else "Show API key"
+                                )
+                            }
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("test_alert_volume_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            .testTag("gemini_api_key_input")
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(
+                            onClick = { onSaveGeminiApiKey(apiKeyDraft) },
+                            enabled = apiKeyDraft.trim().isNotEmpty(),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("save_api_key_button")
+                        ) {
+                            Text("Save Key")
+                        }
+                        if (savedUserApiKey.isNotBlank()) {
+                            OutlinedButton(
+                                onClick = {
+                                    apiKeyDraft = ""
+                                    onClearGeminiApiKey()
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("clear_api_key_button")
+                            ) {
+                                Text("Clear")
+                            }
+                        }
+                    }
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.NotificationsOff,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "Silent Vibrating Reminders Active",
+                            style = MaterialTheme.typography.titleMedium
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Test Ringtone & Alert Volume")
+                        Text(
+                            text = "All scheduled reminders alert with silent vibration patterns and no sound.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -1628,14 +1547,6 @@ fun SettingsSheet(
 
             HorizontalDivider()
 
-            if (!userEmail.isNullOrBlank()) {
-                Text(
-                    text = "Signed in as $userEmail",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
             OutlinedButton(
                 onClick = onSignOut,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
@@ -1646,121 +1557,7 @@ fun SettingsSheet(
             ) {
                 Text("Sign Out")
             }
-
-            // BOTTOM SECTION: Clean Pass Key button/row (no verbose API key text in Settings list)
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable { showPassKeyModal = true }
-                    .testTag("pass_key_button")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Key,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "Pass Key",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = "Open Pass Key modal",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
             Spacer(modifier = Modifier.height(8.dp))
         }
     }
-}
-
-@Composable
-fun PassKeyModal(
-    initialKey: String,
-    onSave: (String) -> Unit,
-    onCancel: () -> Unit
-) {
-    var keyDraft by remember(initialKey) { mutableStateOf(initialKey) }
-    var showKeyPlaintext by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Rounded.Key,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Pass Key")
-            }
-        },
-        text = {
-            OutlinedTextField(
-                value = keyDraft,
-                onValueChange = { keyDraft = it.trim() },
-                placeholder = { Text("••••••") },
-                singleLine = true,
-                visualTransformation = if (showKeyPlaintext) {
-                    VisualTransformation.None
-                } else {
-                    PasswordVisualTransformation()
-                },
-                trailingIcon = {
-                    IconButton(
-                        onClick = { showKeyPlaintext = !showKeyPlaintext },
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                    ) {
-                        Icon(
-                            imageVector = if (showKeyPlaintext) {
-                                Icons.Rounded.VisibilityOff
-                            } else {
-                                Icons.Rounded.Visibility
-                            },
-                            contentDescription = if (showKeyPlaintext) "Hide Pass Key" else "Show Pass Key"
-                        )
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("pass_key_input")
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(keyDraft) },
-                modifier = Modifier.testTag("save_pass_key_button")
-            ) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onCancel,
-                modifier = Modifier.testTag("cancel_pass_key_button")
-            ) {
-                Text("Cancel")
-            }
-        }
-    )
 }
