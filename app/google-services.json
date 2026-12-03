@@ -8,7 +8,9 @@
     {
       "client_info": {
         "mobilesdk_app_id": "1:799526480531:android:2a9cff1cf2ff4f54c4fb66",
-        "android_client_info": { "package_name": "com.remindme.app" }
+        "android_client_info": {
+          "package_name": "com.remindme.app"
+        }
       },
       "oauth_client": [
         {
@@ -24,7 +26,11 @@
           "client_type": 3
         }
       ],
-      "api_key": [ { "current_key": "AIzaSyCwn38p7S3p7VMlR8oN_DYtSn9hf1yy8fQ" } ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwn38p7S3p7VMlR8oN_DYtSn9hf1yy8fQ"
+        }
+      ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
@@ -39,15 +45,29 @@
     {
       "client_info": {
         "mobilesdk_app_id": "1:799526480531:android:6607439199bc51a7c4fb66",
-        "android_client_info": { "package_name": "com.remindme2.app" }
+        "android_client_info": {
+          "package_name": "com.remindme2.app"
+        }
       },
       "oauth_client": [
+        {
+          "client_id": "799526480531-b7p0bgjb4ro4lqa1qkcji2jpjh7j1uv5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.remindme2.app",
+            "certificate_hash": "4a0bfd5bf8bb411317b3da3401b284b0efa78dc0"
+          }
+        },
         {
           "client_id": "799526480531-rerjrt40ob81v7ok5004b0vq7gcoresi.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
-      "api_key": [ { "current_key": "AIzaSyCwn38p7S3p7VMlR8oN_DYtSn9hf1yy8fQ" } ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwn38p7S3p7VMlR8oN_DYtSn9hf1yy8fQ"
+        }
+      ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
@@ -59,5 +79,6 @@
         }
       }
     }
-  ]
+  ],
+  "configuration_version": "1"
 }
