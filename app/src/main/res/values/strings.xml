@@ -1,10 +1,10 @@
 <resources>
-    <string name="app_name">RemindMe</string>
+    <string name="app_name">RemindMe2</string>
     <string name="tagline">Speak naturally — Get silent reminders right on time</string>
     <string name="sign_in_cta">Continue with Google</string>
     <string name="mic_prompt_idle">Tap the mic and speak your task</string>
     <string name="mic_prompt_listening">Listening… speak naturally</string>
     <string name="mic_prompt_thinking">Understanding your task and scheduling…</string>
     <string name="morning_briefing_title">Morning Summary</string>
-    <string name="settings_title">RemindMe Settings</string>
+    <string name="settings_title">RemindMe2 Settings</string>
 </resources>

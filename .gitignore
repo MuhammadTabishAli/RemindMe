@@ -15,4 +15,3 @@ my-upload-key.jks
 *.jks
 *.keystore
 *-debug.log
-google-services.json

@@ -876,7 +876,7 @@ private fun NotificationPermissionBanner(onRequestPermission: () -> Unit) {
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                text = "Allow notifications so RemindMe can send scheduled alerts on time.",
+                text = "Allow notifications so RemindMe2 can send scheduled alerts on time.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.weight(1f)

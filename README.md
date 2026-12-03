@@ -1,6 +1,6 @@
-# RemindMe
+# RemindMe2
 
-Voice-first smart reminder app for Android. Speak in Urdu, Roman Urdu, or English and RemindMe uses Gemini AI to extract clean tasks with priorities, categories, and exact reminder times -- delivered as silent vibrating notifications.
+Voice-first smart reminder app for Android. Speak in Urdu, Roman Urdu, or English and RemindMe2 uses Gemini AI to extract clean tasks with priorities, categories, and exact reminder times -- delivered as silent vibrating notifications.
 
 ## Features
 
@@ -57,7 +57,7 @@ The app uses Gemini AI for voice task parsing. You can:
 ### From GitHub Releases (recommended)
 
 1. Go to the [Releases page](../../releases)
-2. Download the latest `RemindMe-vX.X.X.apk`
+2. Download the latest `RemindMe2-vX.X.X.apk`
 3. On your Android phone, open the downloaded APK
 4. If prompted, go to **Settings > Install unknown apps** and allow your browser
 5. Tap **Install**
@@ -66,7 +66,7 @@ The app uses Gemini AI for voice task parsing. You can:
 
 1. Go to the [Actions tab](../../actions)
 2. Click the latest successful "Build APK" run
-3. Download the **RemindMe-debug** artifact (ZIP containing the APK)
+3. Download the **RemindMe2-debug** artifact (ZIP containing the APK)
 4. Extract and install the APK on your phone
 
 ## Permissions

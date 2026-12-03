@@ -406,7 +406,7 @@ class VoiceTaskParser(
         }
 
         return """
-            You are RemindMe, a smart personal voice To-Do and reminder assistant.
+            You are RemindMe2, a smart personal voice To-Do and reminder assistant.
             Current local date-time: ${isoFormatter.format(now)} (${dayFormatter.format(now)}), TimeZone: $tz.
 
             Language & Comprehension Rules:

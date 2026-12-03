@@ -95,9 +95,9 @@ class ReminderActionReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "ReminderActionReceiver"
-        const val ACTION_COMPLETE = "com.remindme.app.ACTION_COMPLETE"
-        const val ACTION_SNOOZE_10M = "com.remindme.app.ACTION_SNOOZE_10M"
-        const val ACTION_SNOOZE_1H = "com.remindme.app.ACTION_SNOOZE_1H"
+        const val ACTION_COMPLETE = "com.remindme2.app.ACTION_COMPLETE"
+        const val ACTION_SNOOZE_10M = "com.remindme2.app.ACTION_SNOOZE_10M"
+        const val ACTION_SNOOZE_1H = "com.remindme2.app.ACTION_SNOOZE_1H"
         const val EXTRA_TASK_ID = "extra_task_id"
         const val EXTRA_NOTIF_ID = "extra_notif_id"
     }

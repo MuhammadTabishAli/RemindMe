@@ -1,0 +1,63 @@
+{
+  "project_info": {
+    "project_number": "799526480531",
+    "project_id": "remindme-82c83",
+    "storage_bucket": "remindme-82c83.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:799526480531:android:2a9cff1cf2ff4f54c4fb66",
+        "android_client_info": { "package_name": "com.remindme.app" }
+      },
+      "oauth_client": [
+        {
+          "client_id": "799526480531-0st8en5v4npik9ka7ehulfa8iprufki6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.remindme.app",
+            "certificate_hash": "36379bda9fe13f354df9b7691c357e761402f45d"
+          }
+        },
+        {
+          "client_id": "799526480531-rerjrt40ob81v7ok5004b0vq7gcoresi.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [ { "current_key": "AIzaSyCwn38p7S3p7VMlR8oN_DYtSn9hf1yy8fQ" } ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "799526480531-rerjrt40ob81v7ok5004b0vq7gcoresi.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:799526480531:android:6607439199bc51a7c4fb66",
+        "android_client_info": { "package_name": "com.remindme2.app" }
+      },
+      "oauth_client": [
+        {
+          "client_id": "799526480531-rerjrt40ob81v7ok5004b0vq7gcoresi.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [ { "current_key": "AIzaSyCwn38p7S3p7VMlR8oN_DYtSn9hf1yy8fQ" } ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "799526480531-rerjrt40ob81v7ok5004b0vq7gcoresi.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

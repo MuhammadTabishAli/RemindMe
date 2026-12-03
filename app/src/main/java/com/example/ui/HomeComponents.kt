@@ -277,7 +277,7 @@ fun AiConfirmationBanner(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (voiceState.wasCompletionIntent) "Completed by Voice!" else "Saved by RemindMe",
+                                    text = if (voiceState.wasCompletionIntent) "Completed by Voice!" else "Saved by RemindMe2",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
@@ -1003,7 +1003,7 @@ fun VoiceCaptureHeroStage(
                 }
             } else {
                 Text(
-                    text = "Tap to speak in Urdu, Roman Urdu, or broken English — RemindMe saves clean tasks",
+                    text = "Tap to speak in Urdu, Roman Urdu, or broken English — RemindMe2 saves clean tasks",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -1485,7 +1485,7 @@ fun SettingsSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = "RemindMe Settings",
+                text = "RemindMe2 Settings",
                 style = MaterialTheme.typography.headlineSmall
             )
 

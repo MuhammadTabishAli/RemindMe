@@ -284,13 +284,13 @@ fun AuthScreen(
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        text = "Just speak it — RemindMe handles the rest",
+                        text = "Just speak it — RemindMe2 handles the rest",
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Speak in Urdu, Roman Urdu, or broken English — RemindMe extracts clear tasks, priorities, categories, and exact times for silent vibrating alerts.",
+                        text = "Speak in Urdu, Roman Urdu, or broken English — RemindMe2 extracts clear tasks, priorities, categories, and exact times for silent vibrating alerts.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -51,7 +51,7 @@ object NotificationHelper {
 
         val alarmChannel = NotificationChannel(
             CHANNEL_REMINDERS_ALARM,
-            "RemindMe Alarm Alerts (Sound)",
+            "RemindMe2 Alarm Alerts (Sound)",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Loud ringing alarm alerts with vibration for urgent reminders."
@@ -63,7 +63,7 @@ object NotificationHelper {
 
         val reminderChannel = NotificationChannel(
             CHANNEL_REMINDERS_SILENT,
-            "RemindMe Silent Vibrating Alerts",
+            "RemindMe2 Silent Vibrating Alerts",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "High-priority silent vibration-only alerts for scheduled tasks."
@@ -75,7 +75,7 @@ object NotificationHelper {
 
         val bannerChannel = NotificationChannel(
             CHANNEL_REMINDERS_BANNER,
-            "RemindMe Standard Notifications",
+            "RemindMe2 Standard Notifications",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Standard notification banners without alarm ringtone or heavy vibration."
@@ -86,7 +86,7 @@ object NotificationHelper {
 
         val summaryChannel = NotificationChannel(
             CHANNEL_MORNING_SUMMARY,
-            "RemindMe Morning Summary",
+            "RemindMe2 Morning Summary",
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
             description = "Daily morning silent summary of pending tasks."
@@ -179,7 +179,7 @@ object NotificationHelper {
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("RemindMe: $title")
+            .setContentTitle("RemindMe2: $title")
             .setContentText(subText)
             .setSubText(alertMode.modalLabel)
             .setAutoCancel(true)
@@ -266,7 +266,7 @@ object NotificationHelper {
             )
             val preview = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_launcher_foreground)
-                .setContentTitle("RemindMe ${alertMode.badgeLabel} Test")
+                .setContentTitle("RemindMe2 ${alertMode.badgeLabel} Test")
                 .setContentText(alertMode.description)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setSilent(alertMode != TaskAlertMode.ALARM)
@@ -342,7 +342,7 @@ object NotificationHelper {
         }
 
         val summaryLine = if (pendingTasks.isEmpty()) {
-            "Tap the mic in RemindMe anytime to add a new task."
+            "Tap the mic in RemindMe2 anytime to add a new task."
         } else {
             pendingTasks.take(3).joinToString(" • ") { it.title }
         }
@@ -355,7 +355,7 @@ object NotificationHelper {
                 inboxStyle.addLine("• ${task.title} (${task.taskPriority.label})")
             }
             if (pendingTasks.size > 5) {
-                inboxStyle.setSummaryText("+${pendingTasks.size - 5} more tasks in RemindMe")
+                inboxStyle.setSummaryText("+${pendingTasks.size - 5} more tasks in RemindMe2")
             }
         }
 

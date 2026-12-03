@@ -56,7 +56,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RemindMe-debug
+          name: RemindMe2-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
@@ -71,13 +71,13 @@ jobs:
       - name: Download APK artifact
         uses: actions/download-artifact@v4
         with:
-          name: RemindMe-debug
+          name: RemindMe2-debug
 
       - name: Rename APK for release
-        run: mv *.apk RemindMe-${{ github.ref_name }}.apk
+        run: mv *.apk RemindMe2-${{ github.ref_name }}.apk
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: RemindMe-${{ github.ref_name }}.apk
+          files: RemindMe2-${{ github.ref_name }}.apk
           generate_release_notes: true
