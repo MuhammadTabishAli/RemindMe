@@ -20,6 +20,7 @@ import com.example.data.TodoTask
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -184,21 +185,27 @@ class MainViewModel(
         viewModelScope.launch {
             _voiceState.value = VoiceCaptureState.Processing
             try {
-                val activeTasks = (tasksState.value as? UiState.Success)?.data
-                    ?.filter { !it.completed }
-                    .orEmpty()
+                val completed = withTimeoutOrNull(VOICE_PROCESSING_TIMEOUT_MS) {
+                    val activeTasks = (tasksState.value as? UiState.Success)?.data
+                        ?.filter { !it.completed }
+                        .orEmpty()
 
-                val parseResult = voiceParser.parseAudioTask(bytes, activeTasks)
-                parseResult.fold(
-                    onSuccess = { parsed -> handleParsedAction(parsed, activeTasks, onTaskScheduled) },
-                    onFailure = { error ->
-                        val message = error.message ?: "Could not understand audio. Please try again."
-                        setVoiceError(
-                            message = message,
-                            isApiKeyIssue = error is ApiKeyRequiredException
-                        )
-                    }
-                )
+                    val parseResult = voiceParser.parseAudioTask(bytes, activeTasks)
+                    parseResult.fold(
+                        onSuccess = { parsed -> handleParsedAction(parsed, activeTasks, onTaskScheduled) },
+                        onFailure = { error ->
+                            val message = error.message ?: "Could not understand audio. Please try again."
+                            setVoiceError(
+                                message = message,
+                                isApiKeyIssue = error is ApiKeyRequiredException
+                            )
+                        }
+                    )
+                }
+                if (completed == null && _voiceState.value is VoiceCaptureState.Processing) {
+                    Log.w(TAG, "Voice processing timed out after ${VOICE_PROCESSING_TIMEOUT_MS}ms")
+                    setVoiceError("Task processing took too long. Your task may still be saved — check your list.")
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -219,21 +226,27 @@ class MainViewModel(
         viewModelScope.launch {
             _voiceState.value = VoiceCaptureState.Processing
             try {
-                val activeTasks = (tasksState.value as? UiState.Success)?.data
-                    ?.filter { !it.completed }
-                    .orEmpty()
+                val completed = withTimeoutOrNull(VOICE_PROCESSING_TIMEOUT_MS) {
+                    val activeTasks = (tasksState.value as? UiState.Success)?.data
+                        ?.filter { !it.completed }
+                        .orEmpty()
 
-                val parseResult = voiceParser.parseTextTask(text, activeTasks)
-                parseResult.fold(
-                    onSuccess = { parsed -> handleParsedAction(parsed, activeTasks, onTaskScheduled) },
-                    onFailure = { error ->
-                        val message = error.message ?: "Could not parse task. Please try again."
-                        setVoiceError(
-                            message = message,
-                            isApiKeyIssue = error is ApiKeyRequiredException
-                        )
-                    }
-                )
+                    val parseResult = voiceParser.parseTextTask(text, activeTasks)
+                    parseResult.fold(
+                        onSuccess = { parsed -> handleParsedAction(parsed, activeTasks, onTaskScheduled) },
+                        onFailure = { error ->
+                            val message = error.message ?: "Could not parse task. Please try again."
+                            setVoiceError(
+                                message = message,
+                                isApiKeyIssue = error is ApiKeyRequiredException
+                            )
+                        }
+                    )
+                }
+                if (completed == null && _voiceState.value is VoiceCaptureState.Processing) {
+                    Log.w(TAG, "Typed AI task processing timed out after ${VOICE_PROCESSING_TIMEOUT_MS}ms")
+                    setVoiceError("Task processing took too long. Your task may still be saved — check your list.")
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -492,5 +505,6 @@ class MainViewModel(
 
     private companion object {
         const val TAG = "MainViewModel"
+        const val VOICE_PROCESSING_TIMEOUT_MS = 20_000L
     }
 }

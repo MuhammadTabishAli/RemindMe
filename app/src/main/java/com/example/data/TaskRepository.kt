@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.content.Context
+import android.util.Log
 import com.example.R
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -11,6 +12,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
@@ -135,7 +137,13 @@ class TaskRepository(
                 "updatedAt" to FieldValue.serverTimestamp()
             ).filterValues { it != null }
 
-            docRef.set(payload).await()
+            val serverAcked = withTimeoutOrNull(FIRESTORE_WRITE_TIMEOUT_MS) {
+                docRef.set(payload).await()
+                true
+            } ?: false
+            if (!serverAcked) {
+                Log.w(TAG, "addTask: server ack timed out after ${FIRESTORE_WRITE_TIMEOUT_MS}ms — local write accepted")
+            }
 
             Result.success(
                 TodoTask(
@@ -172,23 +180,35 @@ class TaskRepository(
             // If marking an active recurring task complete, advance dueAtMillis to the next recurrence
             if (!task.completed && task.taskRecurrence != TaskRecurrence.NONE) {
                 val nextDue = computeNextOccurrenceMillis(task.dueAtMillis, task.taskRecurrence)
-                docRef.update(
-                    mapOf(
-                        "dueAtMillis" to nextDue,
-                        "snoozeCount" to 0L,
-                        "completed" to false,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                val serverAcked = withTimeoutOrNull(FIRESTORE_WRITE_TIMEOUT_MS) {
+                    docRef.update(
+                        mapOf(
+                            "dueAtMillis" to nextDue,
+                            "snoozeCount" to 0L,
+                            "completed" to false,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                    true
+                } ?: false
+                if (!serverAcked) {
+                    Log.w(TAG, "toggleComplete: server ack timed out — local write accepted")
+                }
                 Result.success(task.copy(dueAtMillis = nextDue, snoozeCount = 0L, completed = false))
             } else {
                 val nextCompleted = !task.completed
-                docRef.update(
-                    mapOf(
-                        "completed" to nextCompleted,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                val serverAcked = withTimeoutOrNull(FIRESTORE_WRITE_TIMEOUT_MS) {
+                    docRef.update(
+                        mapOf(
+                            "completed" to nextCompleted,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                    true
+                } ?: false
+                if (!serverAcked) {
+                    Log.w(TAG, "toggleComplete: server ack timed out — local write accepted")
+                }
                 Result.success(task.copy(completed = nextCompleted))
             }
         } catch (e: CancellationException) {
@@ -209,22 +229,34 @@ class TaskRepository(
 
             if (task.taskRecurrence != TaskRecurrence.NONE) {
                 val nextDue = computeNextOccurrenceMillis(task.dueAtMillis, task.taskRecurrence)
-                docRef.update(
-                    mapOf(
-                        "dueAtMillis" to nextDue,
-                        "snoozeCount" to 0L,
-                        "completed" to false,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                val serverAcked = withTimeoutOrNull(FIRESTORE_WRITE_TIMEOUT_MS) {
+                    docRef.update(
+                        mapOf(
+                            "dueAtMillis" to nextDue,
+                            "snoozeCount" to 0L,
+                            "completed" to false,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                    true
+                } ?: false
+                if (!serverAcked) {
+                    Log.w(TAG, "markCompletedOrAdvance: server ack timed out — local write accepted")
+                }
                 Result.success(task.copy(dueAtMillis = nextDue, snoozeCount = 0L, completed = false))
             } else {
-                docRef.update(
-                    mapOf(
-                        "completed" to true,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                val serverAcked = withTimeoutOrNull(FIRESTORE_WRITE_TIMEOUT_MS) {
+                    docRef.update(
+                        mapOf(
+                            "completed" to true,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                    true
+                } ?: false
+                if (!serverAcked) {
+                    Log.w(TAG, "markCompletedOrAdvance: server ack timed out — local write accepted")
+                }
                 Result.success(task.copy(completed = true))
             }
         } catch (e: CancellationException) {
@@ -246,14 +278,20 @@ class TaskRepository(
             val newDueMillis = System.currentTimeMillis() + delayMinutes * 60_000L
             val nextSnoozeCount = (task.snoozeCount + 1L).coerceAtMost(500L)
 
-            docRef.update(
-                mapOf(
-                    "dueAtMillis" to newDueMillis,
-                    "snoozeCount" to nextSnoozeCount,
-                    "completed" to false,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+            val serverAcked = withTimeoutOrNull(FIRESTORE_WRITE_TIMEOUT_MS) {
+                docRef.update(
+                    mapOf(
+                        "dueAtMillis" to newDueMillis,
+                        "snoozeCount" to nextSnoozeCount,
+                        "completed" to false,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+                true
+            } ?: false
+            if (!serverAcked) {
+                Log.w(TAG, "snoozeTask: server ack timed out — local write accepted")
+            }
 
             Result.success(
                 task.copy(
@@ -281,12 +319,18 @@ class TaskRepository(
             val docRef = db.collection("users").document(uid).collection("tasks").document(task.id)
             docPath = docRef.path
 
-            docRef.update(
-                mapOf(
-                    "alertMode" to alertMode.name,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+            val serverAcked = withTimeoutOrNull(FIRESTORE_WRITE_TIMEOUT_MS) {
+                docRef.update(
+                    mapOf(
+                        "alertMode" to alertMode.name,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+                true
+            } ?: false
+            if (!serverAcked) {
+                Log.w(TAG, "updateAlertMode: server ack timed out — local write accepted")
+            }
 
             Result.success(task.copy(alertMode = alertMode.name))
         } catch (e: CancellationException) {
@@ -318,18 +362,24 @@ class TaskRepository(
             val docRef = db.collection("users").document(uid).collection("tasks").document(task.id)
             docPath = docRef.path
 
-            docRef.update(
-                mapOf(
-                    "title" to cleanTitle,
-                    "category" to category.name,
-                    "priority" to priority.name,
-                    "recurrence" to recurrence.name,
-                    "alertMode" to alertMode.name,
-                    "dueAtMillis" to validDue,
-                    "completed" to completed,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+            val serverAcked = withTimeoutOrNull(FIRESTORE_WRITE_TIMEOUT_MS) {
+                docRef.update(
+                    mapOf(
+                        "title" to cleanTitle,
+                        "category" to category.name,
+                        "priority" to priority.name,
+                        "recurrence" to recurrence.name,
+                        "alertMode" to alertMode.name,
+                        "dueAtMillis" to validDue,
+                        "completed" to completed,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+                true
+            } ?: false
+            if (!serverAcked) {
+                Log.w(TAG, "updateTaskDetails: server ack timed out — local write accepted")
+            }
 
             Result.success(
                 task.copy(
@@ -357,7 +407,13 @@ class TaskRepository(
             require(taskId.isNotBlank()) { "Task ID missing." }
             val docRef = db.collection("users").document(uid).collection("tasks").document(taskId)
             docPath = docRef.path
-            docRef.delete().await()
+            val serverAcked = withTimeoutOrNull(FIRESTORE_WRITE_TIMEOUT_MS) {
+                docRef.delete().await()
+                true
+            } ?: false
+            if (!serverAcked) {
+                Log.w(TAG, "deleteTask: server ack timed out — local delete accepted")
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -368,6 +424,9 @@ class TaskRepository(
     }
 
     companion object {
+        private const val TAG = "TaskRepository"
+        private const val FIRESTORE_WRITE_TIMEOUT_MS = 4_000L
+
         fun computeNextOccurrenceMillis(currentDueMillis: Long?, recurrence: TaskRecurrence): Long {
             val now = System.currentTimeMillis()
             val base = currentDueMillis?.takeIf { it > 0L } ?: now
