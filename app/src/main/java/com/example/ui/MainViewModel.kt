@@ -183,21 +183,32 @@ class MainViewModel(
     ) {
         viewModelScope.launch {
             _voiceState.value = VoiceCaptureState.Processing
-            val activeTasks = (tasksState.value as? UiState.Success)?.data
-                ?.filter { !it.completed }
-                .orEmpty()
+            try {
+                val activeTasks = (tasksState.value as? UiState.Success)?.data
+                    ?.filter { !it.completed }
+                    .orEmpty()
 
-            val parseResult = voiceParser.parseAudioTask(bytes, activeTasks)
-            parseResult.fold(
-                onSuccess = { parsed -> handleParsedAction(parsed, activeTasks, onTaskScheduled) },
-                onFailure = { error ->
-                    val message = error.message ?: "Could not understand audio. Please try again."
-                    setVoiceError(
-                        message = message,
-                        isApiKeyIssue = error is ApiKeyRequiredException
-                    )
+                val parseResult = voiceParser.parseAudioTask(bytes, activeTasks)
+                parseResult.fold(
+                    onSuccess = { parsed -> handleParsedAction(parsed, activeTasks, onTaskScheduled) },
+                    onFailure = { error ->
+                        val message = error.message ?: "Could not understand audio. Please try again."
+                        setVoiceError(
+                            message = message,
+                            isApiKeyIssue = error is ApiKeyRequiredException
+                        )
+                    }
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Voice processing failed", e)
+                setVoiceError(e.localizedMessage ?: "Something went wrong. Please try again.")
+            } finally {
+                if (_voiceState.value is VoiceCaptureState.Processing) {
+                    _voiceState.value = VoiceCaptureState.Idle
                 }
-            )
+            }
         }
     }
 
@@ -207,21 +218,32 @@ class MainViewModel(
     ) {
         viewModelScope.launch {
             _voiceState.value = VoiceCaptureState.Processing
-            val activeTasks = (tasksState.value as? UiState.Success)?.data
-                ?.filter { !it.completed }
-                .orEmpty()
+            try {
+                val activeTasks = (tasksState.value as? UiState.Success)?.data
+                    ?.filter { !it.completed }
+                    .orEmpty()
 
-            val parseResult = voiceParser.parseTextTask(text, activeTasks)
-            parseResult.fold(
-                onSuccess = { parsed -> handleParsedAction(parsed, activeTasks, onTaskScheduled) },
-                onFailure = { error ->
-                    val message = error.message ?: "Could not parse task. Please try again."
-                    setVoiceError(
-                        message = message,
-                        isApiKeyIssue = error is ApiKeyRequiredException
-                    )
+                val parseResult = voiceParser.parseTextTask(text, activeTasks)
+                parseResult.fold(
+                    onSuccess = { parsed -> handleParsedAction(parsed, activeTasks, onTaskScheduled) },
+                    onFailure = { error ->
+                        val message = error.message ?: "Could not parse task. Please try again."
+                        setVoiceError(
+                            message = message,
+                            isApiKeyIssue = error is ApiKeyRequiredException
+                        )
+                    }
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Voice processing failed", e)
+                setVoiceError(e.localizedMessage ?: "Something went wrong. Please try again.")
+            } finally {
+                if (_voiceState.value is VoiceCaptureState.Processing) {
+                    _voiceState.value = VoiceCaptureState.Idle
                 }
-            )
+            }
         }
     }
 
@@ -235,7 +257,7 @@ class MainViewModel(
             if (match != null) {
                 repository.markCompletedOrAdvance(match).fold(
                     onSuccess = { updated ->
-                        onTaskScheduled(updated)
+                        try { onTaskScheduled(updated) } catch (e: Exception) { Log.w(TAG, "onTaskScheduled callback failed", e) }
                         val confirmation = parsed.spokenConfirmation.ifBlank {
                             "Nice! Marked \"${match.title}\" as completed."
                         }
@@ -274,7 +296,7 @@ class MainViewModel(
             dueAtMillis = parsed.dueAtMillis
         ).fold(
             onSuccess = { saved ->
-                onTaskScheduled(saved)
+                try { onTaskScheduled(saved) } catch (e: Exception) { Log.w(TAG, "onTaskScheduled callback failed", e) }
                 _voiceState.value = VoiceCaptureState.Confirmed(
                     transcript = parsed.originalTranscript,
                     confirmationText = parsed.spokenConfirmation,
